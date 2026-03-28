@@ -1,43 +1,54 @@
 #!/usr/bin/env python3
-"""union_find - Disjoint set (Union-Find) with path compression and rank."""
-import sys, random, time
+"""Union-Find (Disjoint Set Union) with path compression and union by rank."""
+import sys
 
 class UnionFind:
-    def __init__(self, n): self.parent=list(range(n)); self.rank=[0]*n; self.size=[1]*n; self.components=n
+    def __init__(self, n=0):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+        self.count = n
+    def add(self, x):
+        while x >= len(self.parent):
+            self.parent.append(len(self.parent))
+            self.rank.append(0)
+            self.count += 1
     def find(self, x):
-        while self.parent[x]!=x: self.parent[x]=self.parent[self.parent[x]]; x=self.parent[x]
-        return x
+        if self.parent[x] != x: self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
     def union(self, x, y):
-        rx,ry=self.find(x),self.find(y)
-        if rx==ry: return False
-        if self.rank[rx]<self.rank[ry]: rx,ry=ry,rx
-        self.parent[ry]=rx; self.size[rx]+=self.size[ry]
-        if self.rank[rx]==self.rank[ry]: self.rank[rx]+=1
-        self.components-=1; return True
-    def connected(self, x, y): return self.find(x)==self.find(y)
-    def component_size(self, x): return self.size[self.find(x)]
+        rx, ry = self.find(x), self.find(y)
+        if rx == ry: return False
+        if self.rank[rx] < self.rank[ry]: rx, ry = ry, rx
+        self.parent[ry] = rx
+        if self.rank[rx] == self.rank[ry]: self.rank[rx] += 1
+        self.count -= 1
+        return True
+    def connected(self, x, y): return self.find(x) == self.find(y)
+    def components(self):
+        groups = {}
+        for i in range(len(self.parent)):
+            r = self.find(i)
+            groups.setdefault(r, []).append(i)
+        return list(groups.values())
 
-def demo():
-    uf=UnionFind(10)
-    pairs=[(0,1),(2,3),(4,5),(6,7),(8,9),(1,3),(5,7),(0,9)]
-    for a,b in pairs:
-        uf.union(a,b)
-        print(f"  union({a},{b}) -> {uf.components} components")
-    print(f"\n  connected(0,3): {uf.connected(0,3)}")
-    print(f"  connected(0,4): {uf.connected(0,4)}")
-    groups={}
-    for i in range(10): groups.setdefault(uf.find(i),[]).append(i)
-    for root,members in groups.items(): print(f"  Group: {members}")
-
-def bench(n=1000000):
-    uf=UnionFind(n)
-    start=time.time()
-    for _ in range(n): uf.union(random.randint(0,n-1),random.randint(0,n-1))
-    print(f"  {n:,} unions: {(time.time()-start)*1000:.0f}ms, {uf.components} components")
-
-def main():
-    args=sys.argv[1:]
-    if not args or args[0]=='demo': demo()
-    elif args[0]=='bench': bench(int(args[1]) if len(args)>1 else 1000000)
-
-if __name__=='__main__': main()
+if __name__ == '__main__':
+    n = int(sys.argv[1]) if len(sys.argv) > 1 else 10
+    uf = UnionFind(n)
+    if '--demo' in sys.argv:
+        import random
+        edges = [(random.randint(0,n-1), random.randint(0,n-1)) for _ in range(n)]
+        for u, v in edges:
+            uf.union(u, v)
+            print(f"union({u},{v}) → {uf.count} components")
+        print(f"\nComponents: {uf.components()}")
+    else:
+        print(f"Union-Find (n={n}). Commands: union <x> <y>, find <x>, connected <x> <y>, components, quit")
+        while True:
+            try: line = input('> ').split()
+            except EOFError: break
+            if not line: continue
+            if line[0] == 'quit': break
+            elif line[0] == 'union': print("Merged" if uf.union(int(line[1]),int(line[2])) else "Already connected")
+            elif line[0] == 'find': print(uf.find(int(line[1])))
+            elif line[0] == 'connected': print(uf.connected(int(line[1]),int(line[2])))
+            elif line[0] == 'components': print(uf.components())
