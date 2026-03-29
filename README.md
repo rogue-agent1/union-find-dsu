@@ -1,7 +1,14 @@
 # union-find
-Union-Find (DSU) with path compression and union by rank. Zero dependencies.
+
+Disjoint set / union-find data structure
+
 ## Usage
+
 ```bash
-python3 union_find.py 10 --demo
-python3 union_find.py 100  # interactive
+python3 union_find.py --help
 ```
+
+## Features
+
+- Zero dependencies (Python 3.8+)
+- Single file implementation
